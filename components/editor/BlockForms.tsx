@@ -1,9 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 import { CheckCircle2, FileUp, Plus, Trash2, XCircle } from "lucide-react";
 import RichTextEditor from "@/components/editor/RichTextEditor";
-import CodeEditor from "@/components/editor/CodeEditor";
 import { ErrorBanner, Field } from "@/components/ui";
 import { CODE_LANGUAGES } from "@/lib/blocks";
 import { parseVideoUrl } from "@/lib/video";
@@ -11,6 +11,8 @@ import { isStorageObjectPath, safeExternalUrl } from "@/lib/safe-url";
 import { RESOURCE_ACCEPT, RESOURCE_TYPES, uploadCourseAsset } from "@/lib/data/storage";
 import { messageOf } from "@/lib/errors";
 import type { LessonBlock } from "@/types/course";
+
+const CodeEditor = dynamic(() => import("@/components/editor/CodeEditor"));
 
 type DataOf<T extends LessonBlock["type"]> = Extract<LessonBlock, { type: T }>["data"];
 type FormProps<T extends LessonBlock["type"]> = { data: DataOf<T>; onChange: (patch: Partial<DataOf<T>>) => void };
