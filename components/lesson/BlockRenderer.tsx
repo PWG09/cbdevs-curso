@@ -1,13 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Download, ExternalLink, Eye, EyeOff, FileText, HelpCircle, Lightbulb, XCircle } from "lucide-react";
-import CodeView from "@/components/lesson/CodeView";
 import { sanitizeLessonHtml } from "@/lib/sanitize";
 import { parseVideoUrl } from "@/lib/video";
 import { isStorageObjectPath, safeExternalUrl } from "@/lib/safe-url";
 import { signAssetPaths } from "@/lib/data/storage";
 import type { ExerciseSolution, LessonBlock } from "@/types/course";
+
+// The syntax highlighter is only downloaded by lessons that contain code.
+const CodeView = dynamic(() => import("@/components/lesson/CodeView"));
 
 /** Signs every private file referenced by the blocks in a single request. */
 export function useSignedAssets(blocks: LessonBlock[]): Map<string, string> {

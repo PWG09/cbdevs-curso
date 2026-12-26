@@ -75,22 +75,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovery, setRecovery] = useState(false);
   const [error, setError] = useState("");
   const version = useRef(0);
+  const shownUserId = useRef<string | null>(null);
 
   const load = useCallback(async (user: User | null) => {
     const id = ++version.current;
     setAuthUser(user);
     if (!user) {
+      shownUserId.current = null;
       setAppUser(null);
       setLoading(false);
       return null;
     }
-    setLoading(true);
+    // Only show the loading screen for a new user. It replaces the whole page, so showing it to
+    // someone who is already inside would throw away what they are writing or watching.
+    const refreshing = shownUserId.current === user.id;
+    if (!refreshing) setLoading(true);
     try {
       const resolved = await resolveUser(user);
-      if (version.current === id) { setAppUser(resolved); setError(""); }
+      if (version.current === id) { shownUserId.current = user.id; setAppUser(resolved); setError(""); }
       return resolved;
     } catch (cause) {
-      if (version.current === id) { setAppUser(null); setError(messageOf(cause, "No se pudo verificar tu cuenta.")); }
+      if (version.current === id && !refreshing) { setAppUser(null); setError(messageOf(cause, "No se pudo verificar tu cuenta.")); }
       return null;
     } finally {
       if (version.current === id) setLoading(false);
@@ -109,6 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined" && /type=recovery/.test(window.location.hash)) setRecovery(true);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      // Supabase repeats SIGNED_IN every time the browser tab regains focus.
+      if (event === "SIGNED_IN" && session?.user.id === shownUserId.current) return;
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
         // Defer: Supabase recommends not awaiting other calls inside this callback.
         setTimeout(() => { void load(session?.user ?? null); }, 0);
@@ -169,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => {
       await getSupabaseClient().auth.signOut();
+      shownUserId.current = null;
       setAppUser(null);
       setAuthUser(null);
     },
